@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Download, Crown, Sparkles, Award, Star, X, CheckCircle2, Trophy, Compass, Shield, Flame, Activity, Hourglass, Calendar, Book, Clock, Cpu, Lock } from 'lucide-react';
 import { store } from '../lib/store';
-import html2canvas from 'html2canvas';
 
 // A mapping to get actual lucide components by name or predefined id if needed
 // We'll rely on passing the icons if possible, or mapping them
@@ -41,15 +40,18 @@ export const AchievementCard = ({ points, streak, unlockedBadges, onClose }: Ach
       setIsExporting(true);
       
       const { jsPDF } = await import('jspdf');
+      const { toPng } = await import('html-to-image');
       
-      const canvas = await html2canvas(captureRef.current, {
-        scale: 2,
-        useCORS: true,
+      const imgData = await toPng(captureRef.current, {
+        cacheBust: true,
         backgroundColor: '#000000',
-        windowWidth: 800,
+        pixelRatio: 2,
+        style: {
+          transform: 'scale(1)',
+          transformOrigin: 'top left'
+        }
       });
 
-      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
         orientation: 'landscape',
         unit: 'px',
@@ -61,7 +63,11 @@ export const AchievementCard = ({ points, streak, unlockedBadges, onClose }: Ach
       
     } catch (err) {
       console.error('Export failed:', err);
-      alert('Tải xuống thất bại. Lỗi kết xuất hình ảnh.');
+      if (err instanceof Error) {
+         alert(`Tải xuống thất bại. Chi tiết lỗi: ${err.message}`);
+      } else {
+         alert('Tải xuống thất bại. Lỗi kết xuất hình ảnh.');
+      }
     } finally {
       setIsExporting(false);
     }

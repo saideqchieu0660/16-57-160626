@@ -2255,32 +2255,79 @@ ${reminderSuffix}`;
 
   app.get("/api/admin/keys-status", async (req, res) => {
     const adminKey = req.headers["x-admin-key"];
-    if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca") {
+    if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca" && adminKey !== process.env.VITE_PRO && adminKey !== "seneca_pro") {
       return res.status(403).json({ error: "Thao tác không hợp lệ. Sai admin key." });
     }
     
     // AUTO-RELOAD GUARD (Phục hồi khoá nếu mảng bị xoá rỗng)
-    if (openRouterKeyStates.length === 0) {
-      console.warn("⚠️ AUTO-RELOAD GUARD TRIGGERED: OpenRouter queue is empty, recovering from environment...");
-      const envKeys = [
-        process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_KEY, process.env.VITE_OPENROUTER_API_KEY, process.env.VITE_OPENROUTER_KEY,
-        process.env.OPENROUTER_KEY_1, process.env.OPENROUTER_API_KEY_1, process.env.VITE_OPENROUTER_API_KEY_1, process.env.VITE_OPENROUTER_KEY_1,
-        process.env.OPENROUTER_KEY_2, process.env.OPENROUTER_API_KEY_2, process.env.VITE_OPENROUTER_API_KEY_2, process.env.VITE_OPENROUTER_KEY_2,
-        process.env.OPENROUTER_KEY_3, process.env.OPENROUTER_API_KEY_3, process.env.VITE_OPENROUTER_API_KEY_3, process.env.VITE_OPENROUTER_KEY_3
-      ].filter(k => k && k.trim() && k !== "undefined" && k !== "null").map(k => k!.trim());
-      
-      const uniqueKeys = [...new Set(envKeys)];
-      if (uniqueKeys.length > 0) {
-         OPENROUTER_KEYS.push(...uniqueKeys);
-         openRouterKeyStates.push(...uniqueKeys.map((key, i) => ({
-           index: i + 1,
-           key,
-           maskedKey: `***${key.slice(-4)}`,
-           status: "active" as const,
-           usageCount: 0,
-           errorCount: 0,
-           lastUsed: null
-         })));
+    if (openRouterKeyStates.length === 0 || geminiKeyStates.length === 0 || groqKeyStates.length === 0) {
+      console.warn("⚠️ AUTO-RELOAD GUARD TRIGGERED: Queue is empty, recovering from environment...");
+      if (openRouterKeyStates.length === 0) {
+        const envKeys = [
+          process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_KEY, process.env.VITE_OPENROUTER_API_KEY, process.env.VITE_OPENROUTER_KEY,
+          process.env.OPENROUTER_KEY_1, process.env.OPENROUTER_API_KEY_1, process.env.VITE_OPENROUTER_API_KEY_1, process.env.VITE_OPENROUTER_KEY_1,
+          process.env.OPENROUTER_KEY_2, process.env.OPENROUTER_API_KEY_2, process.env.VITE_OPENROUTER_API_KEY_2, process.env.VITE_OPENROUTER_KEY_2,
+          process.env.OPENROUTER_KEY_3, process.env.OPENROUTER_API_KEY_3, process.env.VITE_OPENROUTER_API_KEY_3, process.env.VITE_OPENROUTER_KEY_3
+        ].filter(k => k && k.trim() && k !== "undefined" && k !== "null").map(k => k!.trim());
+        
+        const uniqueKeys = [...new Set(envKeys)];
+        if (uniqueKeys.length > 0) {
+           OPENROUTER_KEYS.push(...uniqueKeys);
+           openRouterKeyStates.push(...uniqueKeys.map((key, i) => ({
+             index: i + 1,
+             key,
+             maskedKey: `***${key.slice(-4)}`,
+             status: "active" as const,
+             usageCount: 0,
+             errorCount: 0,
+             lastUsed: null
+           })));
+        }
+      }
+
+      if (geminiKeyStates.length === 0) {
+        const envKeys = [
+          process.env.GEMINI_API_KEY, process.env.VITE_GEMINI_API_KEY,
+          process.env.GEMINI_API_KEY_1, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3,
+          process.env.GEMINI_API_KEY_4, process.env.GEMINI_API_KEY_5, process.env.GEMINI_API_KEY_6,
+          process.env.GEMINI_API_KEY_7, process.env.GEMINI_API_KEY_8, process.env.GEMINI_API_KEY_9,
+          process.env.GEMINI_API_KEY_10, process.env.GEMINI_API_KEY_11
+        ].filter(k => k && k.trim() && k !== "undefined" && k !== "null").map(k => k!.trim());
+        
+        const uniqueKeys = [...new Set(envKeys)];
+        if (uniqueKeys.length > 0) {
+           GEMINI_KEYS.push(...uniqueKeys);
+           geminiKeyStates.push(...uniqueKeys.map((key, i) => ({
+             index: i + 1,
+             key,
+             maskedKey: `***${key.slice(-4)}`,
+             status: "active" as const,
+             usageCount: 0,
+             errorCount: 0,
+             lastUsed: null
+           })));
+        }
+      }
+
+      if (groqKeyStates.length === 0) {
+        const envKeys = [
+          process.env.GROQ_API_KEY, process.env.VITE_GROQ_API_KEY,
+          process.env.GROQ_API_KEY_1, process.env.GROQ_API_KEY_2, process.env.GROQ_API_KEY_3,
+          process.env.GROQ_API_KEY_4, process.env.GROQ_API_KEY_5, process.env.GROQ_API_KEY_6
+        ].filter(k => k && k.trim() && k !== "undefined" && k !== "null").map(k => k!.trim());
+        const uniqueKeys = [...new Set(envKeys)];
+        if (uniqueKeys.length > 0) {
+           GROQ_KEYS.push(...uniqueKeys);
+           groqKeyStates.push(...uniqueKeys.map((key, i) => ({
+             index: i + 1,
+             key,
+             maskedKey: `***${key.slice(-4)}`,
+             status: "active" as const,
+             usageCount: 0,
+             errorCount: 0,
+             lastUsed: null
+           })));
+        }
       }
     }
 
@@ -2424,7 +2471,7 @@ ${reminderSuffix}`;
 
    app.post("/api/admin/api-toggles", express.json(), async (req, res) => {
       const adminKey = req.headers["x-admin-key"];
-      if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca") {
+      if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca" && adminKey !== process.env.VITE_PRO && adminKey !== "seneca_pro") {
         return res.status(403).json({ error: "Thao tác không hợp lệ. Sai admin key." });
       }
       const { groqEnabled, openRouterEnabled, geminiEnabled, deepInfraEnabled } = req.body;
@@ -2491,7 +2538,7 @@ ${reminderSuffix}`;
    app.post("/api/admin/reset-keys-status", async (req, res, next) => {
      try {
        const adminKey = req.headers["x-admin-key"];
-       if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca") {
+       if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca" && adminKey !== process.env.VITE_PRO && adminKey !== "seneca_pro") {
          return res.status(403).json({ error: "Thao tác không hợp lệ. Sai admin key." });
        }
        
