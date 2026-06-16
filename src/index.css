@@ -392,13 +392,14 @@ svg[class*="lucide"] {
 .fix-lag.dark body {
   background-color: #09090b !important;
 }
+
 .fix-lag * {
   box-shadow: none !important;
   text-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   filter: none !important;
-  /* Allow only transform and opacity transitions for minimal 120fps interaction */
+  /* Bắt buộc chỉ sử dụng compositor property */
   transition-property: transform, opacity !important;
   transition-duration: 0ms !important;
 }
@@ -408,7 +409,7 @@ svg[class*="lucide"] {
 }
 
 /* 120FPS Hardware Acceleration & Rendering Optimizations */
-.gpu-accelerated {
+.gpu-accelerated, .glass, .card-3d, .btn-3d {
   transform: translateZ(0);
   will-change: transform, opacity;
   backface-visibility: hidden;
