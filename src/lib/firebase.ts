@@ -88,6 +88,11 @@ export const dbService = {
     await setDoc(docRef, data, { merge: true });
   },
 
+  updateApiToggles: async (payload: any) => {
+    const docRef = doc(db, 'system_config/api_toggles');
+    await setDoc(docRef, { ...payload, updatedAt: new Date().toISOString() }, { merge: true });
+  },
+
   deleteUserProfile: async (uid: string) => {
     // 1. Delete main user profile doc
     const userDocRef = doc(db, `users/${uid}`);

@@ -231,6 +231,23 @@ export function ServiceMonitor({ adminKey }: { adminKey: string }) {
     if (type === "deepinfra") setDeepInfraEnabled(newValue);
 
     try {
+      const { dbService } = await import("../lib/firebase");
+      
+      const payload = {
+        openRouterEnabled: type === "openrouter" ? newValue : openRouterEnabled,
+        geminiEnabled: type === "gemini" ? newValue : geminiEnabled,
+        groqEnabled: type === "groq" ? newValue : groqEnabled,
+        deepInfraEnabled: type === "deepinfra" ? newValue : deepInfraEnabled
+      };
+
+      let fbSuccess = false;
+      try {
+        await dbService.updateApiToggles(payload);
+        fbSuccess = true;
+      } catch (fbErr) {
+        console.warn("Direct Firebase save failed, falling back to backend only: ", fbErr);
+      }
+
       const { auth } = await import("../lib/firebase");
       const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
 
@@ -241,15 +258,11 @@ export function ServiceMonitor({ adminKey }: { adminKey: string }) {
           "Authorization": idToken ? `Bearer ${idToken}` : "",
           "x-admin-key": adminKey
         },
-        body: JSON.stringify({
-          openRouterEnabled: type === "openrouter" ? newValue : openRouterEnabled,
-          geminiEnabled: type === "gemini" ? newValue : geminiEnabled,
-          groqEnabled: type === "groq" ? newValue : groqEnabled,
-          deepInfraEnabled: type === "deepinfra" ? newValue : deepInfraEnabled
-        })
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        throw new Error("Không thể lưu trạng thái mới");
+      if (!res.ok && !fbSuccess) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Không thể lưu trạng thái mới trên cả Frontend và Backend.");
       }
       const data = await res.json();
       setOpenRouterEnabled(data.openRouterEnabled !== false);
@@ -352,13 +365,29 @@ export function ServiceMonitor({ adminKey }: { adminKey: string }) {
   const fetchKeysStatus = async () => {
     try {
       const { auth } = await import("../lib/firebase");
-      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+      
+      let idToken = "";
+      if (auth.currentUser) {
+        idToken = await auth.currentUser.getIdToken();
+      } else {
+        await new Promise(resolve => {
+            const unsubscribe = auth.onAuthStateChanged(user => {
+                unsubscribe();
+                resolve(user);
+            });
+            setTimeout(() => { unsubscribe(); resolve(null); }, 2000);
+        });
+        if (auth.currentUser) {
+            idToken = await auth.currentUser.getIdToken();
+        }
+      }
 
       // Allow fetch without adminKey if we have an idToken
       if (!adminKey && !idToken) {
-          setError("Chưa nhập admin key hợp lệ để xem trạng thái API");
+          setError("Chưa nhập admin key hợp lệ hoặc không thể xác thực tài khoản để xem trạng thái API");
           return;
       }
+      
       const res = await fetch("/api/admin/keys-status", {
         headers: {
           "Authorization": idToken ? `Bearer ${idToken}` : "",
@@ -563,6 +592,11 @@ export function ServiceMonitor({ adminKey }: { adminKey: string }) {
       </div>
 
       <div className="flex flex-col justify-center bg-zinc-50 dark:bg-zinc-900 p-6 rounded-xl border border-zinc-200 dark:border-zinc-800">
+        {error && (
+            <div className="bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 p-4 rounded-xl mb-6 font-medium w-full">
+               System Error: {error}
+            </div>
+        )}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-bold flex items-center gap-2">

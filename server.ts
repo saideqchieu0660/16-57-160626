@@ -346,9 +346,9 @@ const updateKeyMetrics = async (index: number, metric: "usage" | "error") => {
      }
   }
 
-  if (process.env.VITE_FIREBASE_PROJECT_ID) {
+  const projectId = process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID || "henosis-web-b6df3";
+  if (projectId) {
      try {
-        const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
         const docId = `api_key_${index}`;
         let url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/system_metrics/${docId}?updateMask=${metric}Count`;
         
@@ -1154,7 +1154,7 @@ app.post("/api/proxy/openrouter", async (req, res, next) => {
       }
     }
 
-    const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
+    const projectId = process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID || "henosis-web-b6df3";
     if (!projectId) {
       return { role: null, isPro: false };
     }
@@ -2389,9 +2389,9 @@ ${reminderSuffix}`;
       }
       
       // Fallback to REST API if Admin SDK failed or not initialized
-      if ((now - lastFirestoreMetricsCacheTime > 15000) && process.env.VITE_FIREBASE_PROJECT_ID) {
+      const projectId = process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID || "henosis-web-b6df3";
+      if ((now - lastFirestoreMetricsCacheTime > 15000) && projectId) {
         try {
-          const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
           const resFb = await fetch(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/system_metrics`);
         if (resFb.ok) {
            const data = await resFb.json();
