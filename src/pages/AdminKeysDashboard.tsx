@@ -231,10 +231,14 @@ export function ServiceMonitor({ adminKey }: { adminKey: string }) {
     if (type === "deepinfra") setDeepInfraEnabled(newValue);
 
     try {
+      const { auth } = await import("../lib/firebase");
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+
       const res = await fetch("/api/admin/api-toggles", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": idToken ? `Bearer ${idToken}` : "",
           "x-admin-key": adminKey
         },
         body: JSON.stringify({
@@ -299,10 +303,14 @@ export function ServiceMonitor({ adminKey }: { adminKey: string }) {
     setIsResettingKeys(true);
     setResetSuccess(false);
     try {
+      const { auth } = await import("../lib/firebase");
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+
       const res = await fetch("/api/admin/reset-keys-status", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": idToken ? `Bearer ${idToken}` : "",
           "x-admin-key": adminKey
         }
       });
@@ -343,12 +351,17 @@ export function ServiceMonitor({ adminKey }: { adminKey: string }) {
 
   const fetchKeysStatus = async () => {
     try {
-      if (!adminKey) {
+      const { auth } = await import("../lib/firebase");
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+
+      // Allow fetch without adminKey if we have an idToken
+      if (!adminKey && !idToken) {
           setError("Chưa nhập admin key hợp lệ để xem trạng thái API");
           return;
       }
       const res = await fetch("/api/admin/keys-status", {
         headers: {
+          "Authorization": idToken ? `Bearer ${idToken}` : "",
           "x-admin-key": adminKey
         }
       });

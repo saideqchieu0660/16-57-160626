@@ -2249,13 +2249,35 @@ ${reminderSuffix}`;
     }
   });
 
+  // Admin Authorization Helper
+  const checkAdminAuth = async (req: express.Request): Promise<boolean> => {
+    const adminKey = req.headers["x-admin-key"];
+    if (adminKey === process.env.VITE_ADMIN_KEY || adminKey === "seneca" || adminKey === process.env.VITE_PRO || adminKey === "seneca_pro") {
+      return true;
+    }
+    const authHeader = req.headers["authorization"];
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const idToken = authHeader.substring(7);
+      const decoded = decodeFirebaseToken(idToken);
+      if (decoded && decoded.user_id) {
+        try {
+          const profile = await getUserProfileFromFirestore(decoded.user_id, idToken);
+          if (profile && (profile.role === "admin" || profile.role === "Admin" || profile.role === "teacher")) {
+            return true;
+          }
+        } catch(e) {}
+      }
+    }
+    return false;
+  };
+
   // Admin Keys Status Endpoint
   let cachedFirestoreMetrics: Record<number, { usageCount: number, errorCount: number, lastUsed: Date | null }> = {};
   let lastFirestoreMetricsCacheTime = 0;
 
   app.get("/api/admin/keys-status", async (req, res) => {
-    const adminKey = req.headers["x-admin-key"];
-    if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca" && adminKey !== process.env.VITE_PRO && adminKey !== "seneca_pro") {
+    const isAllowed = await checkAdminAuth(req);
+    if (!isAllowed) {
       return res.status(403).json({ error: "Thao tác không hợp lệ. Sai admin key." });
     }
     
@@ -2470,8 +2492,8 @@ ${reminderSuffix}`;
    });
 
    app.post("/api/admin/api-toggles", express.json(), async (req, res) => {
-      const adminKey = req.headers["x-admin-key"];
-      if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca" && adminKey !== process.env.VITE_PRO && adminKey !== "seneca_pro") {
+      const isAllowed = await checkAdminAuth(req);
+      if (!isAllowed) {
         return res.status(403).json({ error: "Thao tác không hợp lệ. Sai admin key." });
       }
       const { groqEnabled, openRouterEnabled, geminiEnabled, deepInfraEnabled } = req.body;
@@ -2537,8 +2559,8 @@ ${reminderSuffix}`;
 
    app.post("/api/admin/reset-keys-status", async (req, res, next) => {
      try {
-       const adminKey = req.headers["x-admin-key"];
-       if (adminKey !== process.env.VITE_ADMIN_KEY && adminKey !== "seneca" && adminKey !== process.env.VITE_PRO && adminKey !== "seneca_pro") {
+       const isAllowed = await checkAdminAuth(req);
+       if (!isAllowed) {
          return res.status(403).json({ error: "Thao tác không hợp lệ. Sai admin key." });
        }
        

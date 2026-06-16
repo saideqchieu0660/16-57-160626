@@ -25,7 +25,6 @@ export const CustomCursor = () => {
       if (!target) return;
       
       const isInteractive = 
-        window.getComputedStyle(target).cursor === 'pointer' ||
         target.tagName.toLowerCase() === 'button' ||
         target.tagName.toLowerCase() === 'a' ||
         target.closest('button') ||
